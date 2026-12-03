@@ -1,3 +1,12 @@
+function safeSourceUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.href : 'https://eonet.gsfc.nasa.gov/';
+  } catch {
+    return 'https://eonet.gsfc.nasa.gov/';
+  }
+}
+
 export function normalizeEonetEvent(event) {
   const geometry = Array.isArray(event?.geometry) ? event.geometry : [];
   const point = [...geometry].reverse().find(item =>
@@ -9,17 +18,19 @@ export function normalizeEonetEvent(event) {
     Math.abs(item.coordinates[1]) <= 90
   );
   if (!point) return null;
+
   const [longitude, latitude] = point.coordinates;
+  const source = event.sources?.[0]?.url ?? event.link;
   return {
     id: String(event.id ?? event.title ?? `${latitude},${longitude}`),
     title: String(event.title ?? 'Untitled event'),
-    category: event.categories?.[0]?.title ?? 'Environmental event',
-    date: point.date ?? null,
-    geometryType: point.type ?? 'Unspecified',
+    category: String(event.categories?.[0]?.title ?? 'Environmental event'),
+    date: typeof point.date === 'string' ? point.date : null,
+    geometryType: String(point.type ?? 'Unspecified'),
     latitude, longitude,
-    description: event.description || 'The source catalog does not provide a further description.',
-    source: event.sources?.[0]?.url ?? event.link ?? 'https://eonet.gsfc.nasa.gov/',
-    sourceTitle: event.sources?.[0]?.id ?? 'NASA EONET'
+    description: String(event.description ?? 'The source catalog does not provide a further description.'),
+    source: safeSourceUrl(source),
+    sourceTitle: String(event.sources?.[0]?.id ?? 'NASA EONET')
   };
 }
 
@@ -32,6 +43,10 @@ export async function fetchWildfireEvents(fetchImpl = fetch) {
 }
 
 export async function fetchWeather(latitude, longitude, fetchImpl = fetch) {
+  if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
+      !Number.isFinite(longitude) || Math.abs(longitude) > 180) {
+    throw new Error('Weather lookup requires valid geographic coordinates');
+  }
   const url = new URL('https://api.open-meteo.com/v1/forecast');
   url.search = new URLSearchParams({
     latitude: String(latitude),
@@ -49,6 +64,6 @@ export async function fetchWeather(latitude, longitude, fetchImpl = fetch) {
     current: payload.current,
     units: payload.current_units ?? {},
     timezone: payload.timezone ?? 'Provider timezone not supplied',
-    time: payload.current.time ?? null
+    time: typeof payload.current.time === 'string' ? payload.current.time : null
   };
 }
