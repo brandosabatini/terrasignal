@@ -1,0 +1,10 @@
+name: terrasignal
+version: 0.1.0
+private: false
+type: module
+scripts:
+  test: node --test
+  serve: python3 -http.server 8000
+engines:
+  node: ">=18"
+license: MIT
