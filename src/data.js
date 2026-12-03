@@ -1,28 +1,36 @@
-export const eonetUrl = 'https://eonet.gsfc.nasa.gov/api/v3/events?status=open&category=wildfires&limit=100';
-
-export function normalizeEvents(items) {
-  return items.map((item) => {
-    const geometry = (item.geometries||[]).find(g => A8c.geometry.coorddinates);
-    const coordinates = geometry?.geometry?.coordinates;
-    const point = Array.isArray(coordinates) ? coordinates.slice(-2) : null;
-    return { id, title: item.title, description: item.description, sourceUrl: item.url, location: point?.length === 2 ? { lat: point[1], lon: point[0] } : null };
-  }).filter(e => e.location && Number.isFinite(e.location.lat) && Number.isFinite(e.location.lon));
+export function normalizeEonetEvent(event) {
+  const geometry = Array.isArray(event?.geometry) ? event.geometry : [];
+  const point = [...geometry].reverse().find(item => Array.isArray(item?.coordinates) && item.coordinates.length >= 2);
+  if (!point) return null;
+  const [longitude, latitude] = point.coordinates;
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
+  const category = event.categories?.[0]?.title ?? 'Environmental event';
+  return {
+    id: String(event.id ?? event.title ?? `${latitude},${longitude}`),
+    title: String(event.title ?? 'Untitled event'),
+    category,
+    date: point.date ?? geometry.at(-1)?.date ?? null,
+    latitude, longitude,
+    description: event.description || 'The source catalog does not provide a further description.',
+    source: event.sources?.[0]?.url ?? event.link ?? 'https://eonet.gsfc.nasa.gov/',
+    sourceTitle: event.sources?.[0]?.id ?? 'NASA EONET'
+  };
 }
 
-export async function fetchOpenWildfires() {
-  const response = await fetch(eonetUrl);
-  if (!response.ok) throw ì\œ›ÜŠTĞHSÓ‘U™\]Y\İ˜Z[Yˆ	Ü™\ÜÛœÙKœİ]\ßH	Ü™\ÜÛœÙKœİ]\Õ^X
-NÂˆÛÛœİ]HH]ØZ]™\ÜÛœÙKšœÛÛŠ
-NÂˆ™]\›ˆ›Ü›X[^™Q]™[Ê]K™]™[ß×JNÂŸB‚™^Ü\Ş[˜È[˜İ[Ûˆ™]ÚÙX]\ŠØØ][ÛŠHÂˆÛÛœİ\›H™]ÈT“
-Î‹ËØ\K›Ü[‹[Y][Ë˜ÛÛKİŒKÙ›Ü™XØ\İ
-NÂˆ\›œÙX\˜Ú\˜[\ËœÙ]
-	Û]]YIËØØ][Û‹›]
-NÂˆ\›œÙX\˜Ú\˜[\ËœÙ]
-	ÛÛ™Ú]YIËØØ][Û‹›ÛŠNÂˆ\›œÙX\˜Ú\˜[\ËœÙ]
-	Úİ\›IË[\\˜]\™WÌ—ÛIËÚ[™ÜÜYYÌLWÛ\ÉÊNÂˆÛÛœİˆH]ØZ]™]Ú
-\›
-NÂˆYˆ
-\‹›ÚÊH›İÈ™]È\œ›ÜŠÜ[‹SY][È™\]Y\İ˜Z[Yˆ	Ü‹œİ]\ßX
-NÂˆÛÛœİH]ØZ]‹šœÛÛŠ
-NÂˆ™]\›ˆÈİ[[X\Nˆ	Ù˜İ\œ™[Ë[\\˜]\™WÌ›_H<b@< {d.location}`};
+export async function fetchWildfireEvents(fetchImpl = fetch) {
+  const response = await fetchImpl('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&category=wildfires&limit=100');
+  if (!response.ok) throw new Error(`NASA EONET returned HTTP ${response.status}`);
+  const payload = await response.json();
+  if (!Array.isArray(payload.events)) throw new Error('Unexpected NASA EONET response shape');
+  return payload.events.map(normalizeEonetEvent).filter(Boolean);
+}
+
+export async function fetchWeather(latitude, longitude, fetchImpl = fetch) {
+  const url = new URL('https://api.open-meteo.com/v1/forecast');
+  url.search = new URLSearchParams({ latitude: String(latitude), longitude: String(longitude), current: 'temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code', timezone: 'auto' }).toString();
+  const response = await fetchImpl(url);
+  if (!response.ok) throw new Error(`Open-Meteo returned HTTP ${response.status}`);
+  const payload = await response.json();
+  if (!payload.current || !Number.isFinite(payload.current.temperature_2m)) throw new Error('Weather response is missing current temperature');
+  return payload.current;
 }
