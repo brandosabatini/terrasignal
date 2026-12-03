@@ -1,15 +1,21 @@
 export function normalizeEonetEvent(event) {
   const geometry = Array.isArray(event?.geometry) ? event.geometry : [];
-  const point = [...geometry].reverse().find(item => Array.isArray(item?.coordinates) && item.coordinates.length >= 2);
+  const point = [...geometry].reverse().find(item =>
+    Array.isArray(item?.coordinates) &&
+    item.coordinates.length >= 2 &&
+    Number.isFinite(item.coordinates[0]) &&
+    Number.isFinite(item.coordinates[1]) &&
+    Math.abs(item.coordinates[0]) <= 180 &&
+    Math.abs(item.coordinates[1]) <= 90
+  );
   if (!point) return null;
   const [longitude, latitude] = point.coordinates;
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
-  const category = event.categories?.[0]?.title ?? 'Environmental event';
   return {
     id: String(event.id ?? event.title ?? `${latitude},${longitude}`),
     title: String(event.title ?? 'Untitled event'),
-    category,
-    date: point.date ?? geometry.at(-1)?.date ?? null,
+    category: event.categories?.[0]?.title ?? 'Environmental event',
+    date: point.date ?? null,
+    geometryType: point.type ?? 'Unspecified',
     latitude, longitude,
     description: event.description || 'The source catalog does not provide a further description.',
     source: event.sources?.[0]?.url ?? event.link ?? 'https://eonet.gsfc.nasa.gov/',
@@ -27,10 +33,22 @@ export async function fetchWildfireEvents(fetchImpl = fetch) {
 
 export async function fetchWeather(latitude, longitude, fetchImpl = fetch) {
   const url = new URL('https://api.open-meteo.com/v1/forecast');
-  url.search = new URLSearchParams({ latitude: String(latitude), longitude: String(longitude), current: 'temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code', timezone: 'auto' }).toString();
+  url.search = new URLSearchParams({
+    latitude: String(latitude),
+    longitude: String(longitude),
+    current: 'temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code',
+    timezone: 'auto'
+  }).toString();
   const response = await fetchImpl(url);
   if (!response.ok) throw new Error(`Open-Meteo returned HTTP ${response.status}`);
   const payload = await response.json();
-  if (!payload.current || !Number.isFinite(payload.current.temperature_2m)) throw new Error('Weather response is missing current temperature');
-  return payload.current;
+  if (!payload.current || !Number.isFinite(payload.current.temperature_2m)) {
+    throw new Error('Weather response is missing current temperature');
+  }
+  return {
+    current: payload.current,
+    units: payload.current_units ?? {},
+    timezone: payload.timezone ?? 'Provider timezone not supplied',
+    time: payload.current.time ?? null
+  };
 }
