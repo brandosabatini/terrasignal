@@ -2,37 +2,47 @@
 
 **See the signal. Understand the impact.**
 
-TerraSignal is an original student hackathon prototype that turns public Earth-observation event records into an evidence-linked environmental briefing. Its first vertical is open wildfire events: users can explore NASA EONET catalog locations, inspect the source record, and request current weather context for the selected coordinate.
+TerraSignal is an original student hackathon prototype for evidence-linked environmental intelligence. Its first use case is open wildfire events: explore public NASA EONET records, inspect the source and geometry metadata, and request current weather context for the selected coordinate.
 
-> TerraSignal is an awareness and exploration prototype, not an emergency-response system, fire-spread model, official satellite product, or substitute for local authorities.
+> **Important:** TerraSignal is an awareness and exploration prototype. It is not an emergency-response system, fire-spread model, official satellite product, or substitute for local authorities.
 
-## What works in this prototype
+## Why it is different
 
-- Fetches open wildfire event records from the NASA EONET API v3.
-- Validates and normalizes event geometry before displaying it.
-- Displays event locations on an interactive OpenStreetMap-based map and in an accessible event list.
-- Links each event back to its source record.
+Most map interfaces emphasize the marker. TerraSignal emphasizes the evidence behind it. Each selected event exposes its catalog source, geometry type, observation date and coordinates alongside a direct source link. Weather is shown in a separate context panel with provider time and timezone. The interface deliberately avoids collapsing observations and context into an unsupported danger score.
+
+## What the prototype does
+
+- Retrieves open wildfire event records from NASA EONET API v3.
+- Validates geographic coordinates and skips invalid geometry rather than plotting it.
+- Displays event locations on an interactive OpenStreetMap-based map.
+- Provides a searchable event list and source-linked event details.
+- Shows evidence metadata: source, geometry type, catalog geometry date and coordinates.
 - Fetches current weather context from Open-Meteo when an event is selected.
-- Clearly separates catalog observations from weather context and explanatory limitations.
-- Does not invent sample events when a live source is unavailable.
+- Shows weather provider time and timezone separately from the event record.
+- Handles unavailable or malformed API responses without inventing sample events.
 
 ## Run locally
 
-Requirements: Node.js 18+ (tests) and Python 3 (static development server). A network connection is required for the live APIs, map tiles, and CDN assets.
+Requirements: Node.js 18+ (tests) and Python 3 (static development server). A network connection is required for live APIs, map tiles and CDN assets.
 
-Run `npm test` and then `npm run serve`. Open http://localhost:8000.
+```bash
+npm test
+npm run serve
+```
+
+Open http://localhost:8000.
 
 ## Architecture
 
-The browser runs the interface and Leaflet map. The data module retrieves open wildfire events from NASA EONET API v3 and current weather from the Open-Meteo Forecast API. OpenStreetMap supplies map tiles. The application is intentionally static: no backend, account, API key, or user data collection is required for the current prototype.
+The browser runs the interface and Leaflet map. The data module retrieves open wildfire events from NASA EONET API v3 and current weather from the Open-Meteo Forecast API. OpenStreetMap supplies map tiles. The application is static: no backend, account, API key or user data collection is required for the current prototype.
 
-## Data interpretation and limitations
+## Evidence model and limitations
 
-1. EONET is an event catalog. Its geometry is not guaranteed to be a precise fire perimeter or a real-time thermal detection point.
-2. The interface uses the latest valid geometry coordinate in an event record as a map marker. This is a catalog location, not a claim about the full event footprint.
-3. Weather values are current conditions returned for the selected coordinate. They are not forecasts of fire behaviour, ignition probability, or evacuation risk.
-4. No machine-learning model or generative-AI inference is currently used in the running prototype. The explanation is deterministic and source-linked.
-5. The prototype is not suitable for emergency decisions. Always consult official emergency services and local authorities.
+1. **Catalog record:** NASA EONET supplies event metadata and geometry. TerraSignal links to the original record.
+2. **Geometry:** The interface displays the latest valid coordinate supplied in the event geometry. The coordinate is a catalog location, not a verified fire perimeter or complete event footprint.
+3. **Weather context:** Open-Meteo supplies current conditions for the selected coordinate. Weather does not establish fire behaviour, ignition probability, evacuation risk or future spread.
+4. **Interpretation:** The prototype does not calculate a fire-danger score or use a machine-learning model or generative-AI inference at runtime.
+5. **Decision boundary:** This is not suitable for emergency decisions. Consult official emergency services and local authorities.
 
 ## Data sources and attribution
 
@@ -45,11 +55,11 @@ Review each provider's current terms and attribution requirements before deploym
 
 ## Tests
 
-`npm test` runs Node's built-in test runner against the data normalization and API-boundary functions. The tests cover valid and invalid coordinates, selecting the latest valid geometry, unsuccessful API responses, and malformed weather payloads. These are unit tests; they do not prove external services are currently reachable.
+`npm test` runs Node's built-in test runner against the data normalization and API-boundary functions. Tests cover evidence metadata retention, invalid coordinates, selection of the latest valid geometry, unsuccessful and malformed EONET responses, and weather validation/provenance. Unit tests do not prove external services are currently reachable.
 
 ## Hackathon disclosure
 
-Built for Innovate for Impact 2026. AI assistance was used to help draft and implement code and documentation. An original AI-generated hero illustration was created specifically for this project. External APIs, open-source libraries, fonts and map tiles are listed above. No pre-existing project is being represented as newly built.
+Built for Innovate for Impact 2026. AI-assisted tools were used for code and documentation drafting and implementation support. An original AI-generated hero illustration was created specifically for this project. External APIs, open-source libraries, fonts and map tiles are listed above. No pre-existing project is being represented as newly built.
 
 ## License
 
