@@ -34,6 +34,21 @@ test('uses the latest valid geometry point, not a later invalid point', () => {
   assert.equal(result.date,'b');
 });
 
+test('replaces unsafe or malformed event source URLs with the official catalog', () => {
+  const unsafe = normalizeEonetEvent({
+    title:'Unsafe source',
+    geometry:[{coordinates:[1,2]}],
+    sources:[{url:'javascript:alert(1)'}]
+  });
+  assert.equal(unsafe.source,'https://eonet.gsfc.nasa.gov/');
+  const malformed = normalizeEonetEvent({
+    title:'Malformed source',
+    geometry:[{coordinates:[1,2]}],
+    sources:[{url:'not a URL'}]
+  });
+  assert.equal(malformed.source,'https://eonet.gsfc.nasa.gov/');
+});
+
 test('rejects unsuccessful EONET response', async () => {
   await assert.rejects(() => fetchWildfireEvents(async () => ({ok:false,status:503})),/HTTP 503/);
 });
@@ -55,4 +70,13 @@ test('validates weather response and preserves provider provenance', async () =>
   assert.equal(result.timezone,'Europe/Paris');
   assert.equal(result.time,'2026-12-03T14:00');
   await assert.rejects(() => fetchWeather(45,7,async () => ({ok:true,json:async()=>({})})),/missing current temperature/);
+});
+
+test('rejects invalid coordinates before requesting weather', async () => {
+  let requested = false;
+  await assert.rejects(() => fetchWeather(91,7,async () => {
+    requested = true;
+    return {ok:true,json:async()=>({})};
+  }),/valid geographic coordinates/);
+  assert.equal(requested,false);
 });
