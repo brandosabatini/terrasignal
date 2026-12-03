@@ -1,5 +1,7 @@
 # TerraSignal
 
+[![Test TerraSignal](https://github.com/brandosabatini/terrasignal/actions/workflows/test.yml/badge.svg)](https://github.com/brandosabatini/terrasignal/actions/workflows/test.yml)
+
 **See the signal. Understand the impact.**
 
 TerraSignal is an original student hackathon prototype for evidence-linked environmental intelligence. Its first use case is open wildfire events: explore public NASA EONET records, inspect the source and geometry metadata, and request current weather context for the selected coordinate.
@@ -31,6 +33,10 @@ npm run serve
 ```
 
 Open http://localhost:8000.
+
+## Deploy with GitHub Pages
+
+The repository includes a GitHub Actions deployment workflow. Before its first deployment, open the repository **Settings → Pages**, set the build and deployment source to **GitHub Actions**, and save. Then open **Actions → Deploy TerraSignal to GitHub Pages** and run the workflow, or push a new commit to `main`. The deployed URL will be shown in the workflow run summary and the `github-pages` environment.
 
 ## Architecture
 
