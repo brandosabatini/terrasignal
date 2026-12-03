@@ -4,6 +4,8 @@ Target length: 3 minutes 15 seconds. Record the browser only after GitHub Pages 
 
 ## Before recording
 
+- GitHub Pages deployment is configured through the repository's Actions workflow. If the repository has Pages disabled and the workflow cannot enable it, open Settings → Pages and select GitHub Actions as the build source, then re-run the deployment workflow.
+
 - Open the deployed site and confirm the map tiles load.
 - Confirm NASA EONET returns live events and the event count is visible.
 - Select two different events and confirm the evidence ledger changes for each.
